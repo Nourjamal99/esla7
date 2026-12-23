@@ -177,8 +177,10 @@ const D={requests:{},parts:{},logs:{},donors:{},guides:{},products:{},orders:{}}
 let S={role:'customer',v:'home',f:{},dx:null,id:null,card:null,q:0,mine:[]},db=null,assets=null,ai=null,aiImg=false,photo=null,busy='',dirty=false,down=false,loaded=false;
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
 const clean=o=>JSON.parse(JSON.stringify(o));
-/* outside Claude there is no shared database: keep the data in this browser */
-const alone=!self.claude?.use;
+/* shared database: Firebase Firestore. The config only names the project; firestore.rules decides access. */
+const FB={"apiKey":"AIzaSyBCLjbnlOewKWYmOXJiJt1ycHqdOvLJtEE","authDomain":"eslah-7fb6a.firebaseapp.com","projectId":"eslah-7fb6a","appId":"1:616156262206:web:c9dc4420878e021cea866f"};
+/* without a database the data stays in this browser */
+let alone=!self.claude?.use&&!FB;const cloud=()=>!!FB&&!alone;
 const saveD=()=>{if(alone)try{localStorage.setItem('eslah-data',JSON.stringify(D))}catch{}};
 const put=async(c,id,o)=>{o=clean(o);if(db)await db.doc(c+'/'+id).set(o);D[c][id]=o;saveD()};
 const upd=async(c,id,o)=>{o=clean(o);if(db)await db.doc(c+'/'+id).update(o);D[c][id]={...D[c][id],...o};saveD()};
@@ -245,7 +247,7 @@ const mli=r=>`<button type="button" class="li" data-a="open" data-v="${esc(r.id)
 function mineV(){const M=mine(),O=myOrders();return`<div class="wz"><h1>طلباتي</h1>${O.length?`<h2>طلبات المتجر</h2>${O.map(o=>oli(o)+(o.status==='new'||o.status==='ready'?`<div class="row">${btn('ostep',o.status==='new'?'للعرض: شغّل التجهيز':'للعرض: شغّل التسليم',o.id,'s')}${o.status==='new'?`<button type="button" class="lnk" data-a="ocancel" data-v="${esc(o.id)}">ألغِ الطلب</button>`:''}</div>`:'')+'</div>').join('')}<h2>طلبات الإصلاح</h2>`:''}${M.length?M.map(mli).join(''):`<p>ما عندك طلبات للحين. اختر جهازك ونبدأ.</p>${devs()}`}</div>`}
 function ask(){const d=S.dx.dev,q=S.q||0,Q=[()=>`<h1>وش اللي يصير في ال${DEV[d].n}؟</h1>${[[x=>x.l<2,0,'غالبًا تحلها بنفسك'],[x=>x.l===2,2,'غالبًا تحتاج فني']].map(([f,l,t])=>`<div><h3 class="gh">${dot(l)}${t}</h3><div class="st" style="gap:10px">${SY[d].map((x,i)=>f(x)?`<div class="op"><button type="button" data-a="sym" data-v="${i}" aria-pressed="${S.dx.sym===i}">${x.s}</button></div>`:'').join('')}</div></div>`).join('')}<button type="button" class="li" data-a="listen" data-v="${d}"><span><b>ما تعرف توصفها؟</b><span class="mut sm">صوّر الجهاز وخل إصلح يسمعه ويقيس اهتزازه</span></span><span class="pill">8 ثوانٍ</span></button>`,
 ()=>`<div><h1>هل تلاحظ شيء من هذي؟</h1><p class="mut" style="margin-top:8px">سلامتك أولًا. لا تلمس الجهاز إذا كان مبلولًا.</p></div><div class="st sf" style="gap:10px">${[['n','لا، ولا شيء'],['b','ريحة حرق أو دخان أو شرر'],['c','كيبل متضرر، أو ماء وصل للكهرباء']].map(([v,t])=>`<button type="button" data-a="safe" data-v="${v}">${t}</button>`).join('')}</div>`,
-()=>`<div><h1>آخر خطوة</h1><p class="mut" style="margin-top:8px">كلها اختيارية، وتخلي النتيجة أدق.</p></div>${seg('age','كم عمر الجهاز؟',[['0-2','أقل من 3 سنوات'],['3-7','3 إلى 7'],['8+','8 وأكثر']])}${seg('war','تحت ضمان الوكيل؟',[['n','لا'],['y','نعم']])}${sel('brand','الماركة',BR.map(b=>[b,b]),BR[0])}<details><summary>أضف ملاحظة أو اسمك</summary><div class="st" style="gap:12px"><label>ملاحظة<textarea id="note" rows="2">${esc(val('note'))}</textarea></label>${inp('name','اسمك')}</div></details><button type="button" class="b" style="min-height:58px;font-size:18px" data-a="diag">اعرض النتيجة</button>`];
+()=>`<div><h1>آخر خطوة</h1><p class="mut" style="margin-top:8px">كلها اختيارية، وتخلي النتيجة أدق.</p></div>${seg('age','كم عمر الجهاز؟',[['0-2','أقل من 3 سنوات'],['3-7','3 إلى 7'],['8+','8 وأكثر']])}${seg('war','تحت ضمان الوكيل؟',[['n','لا'],['y','نعم']])}${sel('brand','الماركة',BR.map(b=>[b,b]),BR[0])}<details><summary>أضف ملاحظة أو اسمك</summary><div class="st" style="gap:12px"><label>ملاحظة<textarea id="note" rows="2">${esc(val('note'))}</textarea></label>${inp('name','اسمك')}${cloud()?'<p class="mut sm">هذي نسخة عرض وبياناتها مشتركة، فلا تكتب معلومات خاصة أو رقم جوال.</p>':''}</div></details><button type="button" class="b" style="min-height:58px;font-size:18px" data-a="diag">اعرض النتيجة</button>`];
 return`<div class="wz"><div class="row" style="flex-wrap:nowrap">${back()}<div class="pg" style="flex:1" role="progressbar" aria-label="تقدم التشخيص" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${q+1}"><i style="width:${(q+1)/3*100}%"></i></div><span class="sm mut">${q+1} من 3</span></div>${q<2?`<div class="pic off">${PIC[d]}</div>`:''}${q===1&&S.dx.found?`<p class="pn">فهمنا أن المشكلة: <b>${SY[d][S.dx.sym].s}</b> <button type="button" class="lnk" data-a="back">غيّرها</button></p>`:''}${Q[q]()}</div>`}
 const nums=()=>{const x=S.dx,np=Math.max(1,+val('np',DEV[x.dev].np)||1),mid=(x.c[0]+x.c[1])/2;return{np,mid,ok:mid/np<=.5}};
 function feas(){const x=S.dx,{np,mid,ok}=nums(),m=Math.max(np,x.c[1],1);return`<h2>${ok?'الإصلاح أوفر لك':'الجديد أجدى هذي المرة'}</h2><div class="bar"><span>الإصلاح</span><i style="width:${Math.max(2,mid/m*100)}%"></i><b>${x.c[1]?`${x.c[0]} إلى ${sar(x.c[1])}`:'بدون تكلفة'}</b></div><div class="bar n"><span>جهاز جديد</span><i style="width:${np/m*100}%"></i><b>${sar(np)}</b></div><p>${ok?(val('age')==='8+'?'عمر الجهاز كبير، فاسأل المصلح عن بقية القطع قبل الموافقة.':`تكلفة الإصلاح حوالي ${Math.round(mid/np*100)}% من سعر الجديد.`):'تكلفة الإصلاح أكثر من نصف سعر الجديد. قطع جهازك السليمة تقدر تحيي غيره.'}</p>`}
@@ -446,7 +448,7 @@ done:async id=>{const r=await status(id,'ready');if(r.quote.part){await upd('par
 newpart:()=>{pf();go({v:'form',donor:null})},extract:v=>{pf();go({v:'form',donor:v})},
 save:async()=>{const d=D.donors[S.donor],t=$('pt').value,used=$('pu').value==='1',ck=[0,1,2].map(i=>$('c'+i).checked),n=i=>+$(i).value||0;if(!$('pd').value.trim())return toast('اكتب الجهاز المانح أو المصدر.');if(n('pp')<=0)return toast('اكتب سعر القطعة.');if((used||PT[t].s)&&!ck.every(Boolean))return toast('ما تنشر البطاقة قبل اكتمال الفحص المسبق.');const lo=n('pl')||n('pp'),hi=Math.max(lo,n('ph')||n('pp'));let img=null;const o={type:t,brand:$('pb').value,used,donor:$('pd').value.trim(),age:n('pa'),price:n('pp'),lo,hi,war:n('pw'),note:$('pn').value.trim(),checks:ck,status:'free',sup:'مركز قطع الشرق',at:Date.now()},f=$('pimg')?.files?.[0];if(f&&assets)img=(await assets.upload(await shrink(f))).id;const id=rid('P-','parts');await put('parts',id,{...o,img});if(d)await upd('donors',S.donor,{status:'sorted'});pf();go({v:'home',donor:null,card:id})},
 seed:async()=>{await seed();render()},sure:()=>{S.sure=true;render()},unsure:()=>{S.sure=false;render()},
-reset:async()=>{for(const c in D)if(c!=='guides')for(const i of Object.keys(D[c]))await del(c,i);await seed();S.f={};S.dx=null;S.mine=[];S.chat=[];S.cart={};S.ords=[];keep();keepC();go({sure:false,id:null});toast('رجعت بيانات العرض.')}};
+reset:async()=>{if(!cloud())for(const c in D)if(c!=='guides')for(const i of Object.keys(D[c]))await del(c,i);await seed();S.f={};S.dx=null;S.mine=[];S.chat=[];S.cart={};S.ords=[];keep();keepC();go({sure:false,id:null});toast('رجعت بيانات العرض.')}};
 const pf=()=>wipe('pt','pb','pu','pd','pa','pw','pp','pl','ph','pn','c0','c1','c2');
 
 const fail=e=>{console.error(e);toast(e?.say||'ما انحفظ التغيير. تأكد من الاتصال ومن أن عندك صلاحية تعديل، وجرّب مرة ثانية.')};
@@ -486,13 +488,20 @@ const net=(t,on)=>{$('net').hidden=S.role==='customer'&&(!loaded||on);$('net').t
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({...S,typ:null,prog:null}));
 try{const m=JSON.parse(localStorage.getItem('eslah-mine'));if(Array.isArray(m))S.mine=m.map(String)}catch{}
 try{const c=JSON.parse(localStorage.getItem('eslah-cart'));if(c){S.cart=c[0]||{};S.ords=(c[1]||[]).map(String)}}catch{}
-if(alone){try{const d=JSON.parse(localStorage.getItem('eslah-data'));if(d)for(const c in D)if(d[c])D[c]=d[c]}catch{}if(!Object.keys(D.parts).length)seed().then(()=>render())}
+const goLocal=()=>{alone=true;db=null;try{const d=JSON.parse(localStorage.getItem('eslah-data'));if(d)for(const c in D)if(d[c])D[c]=d[c]}catch{}if(!Object.keys(D.parts).length)seed().then(()=>render())};
+if(alone)goLocal();
 const start=d=>{if(d?.role)S={...S,...d};render();hash()};
 hot?.ready?hot.ready(start):start(hot?.data);
 const use=n=>self.claude?.use?self.claude.use(n).catch(()=>null):Promise.resolve(null);
-const local=setTimeout(()=>{if(!loaded){loaded=true;net('نسخة عرض: محفوظة بهذا المتصفح فقط')}},10000);
-use('db').then(x=>{if(!x){clearTimeout(local);loaded=true;net('نسخة عرض: محفوظة بهذا المتصفح فقط');return}
-const got=new Set();for(const c in D)x.collection(c).onSnapshot(s=>{if(!db){db=x}D[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));got.add(c);if(got.size===7){clearTimeout(local);loaded=true;net('متصل بقاعدة البيانات',1)}changed()},e=>{console.error(e);clearTimeout(local);loaded=true;net('تعذّرت قراءة البيانات')})});
+const LOC='نسخة عرض: محفوظة بهذا المتصفح فقط';
+const local=setTimeout(()=>{if(!loaded){loaded=true;if(FB)goLocal();net(LOC)}},10000);
+const js=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(Error('load '+u));document.head.append(e)});
+const FV='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const fire=async()=>{await js(FV+'app-compat.js');await js(FV+'firestore-compat.js');firebase.initializeApp(FB);return firebase.firestore()};
+/* anyone can write to the demo database, so drop markup characters before showing its text */
+const safe=v=>typeof v==='string'?v.replace(/[<>"`]/g,''):Array.isArray(v)?v.map(safe):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[safe(k),safe(x)])):v;
+(FB&&!self.claude?.use?fire().catch(e=>{console.error(e);return null}):use('db')).then(x=>{if(FB&&loaded)return;if(!x){clearTimeout(local);loaded=true;if(FB)goLocal();net(LOC);changed();return}
+const got=new Set();for(const c in D)x.collection(c).onSnapshot(s=>{if(FB&&(alone||s.metadata?.fromCache&&!got.has(c)))return;if(!db)db=x;D[c]=Object.fromEntries(s.docs.map(d=>[d.id,FB?safe(d.data()):d.data()]));got.add(c);if(got.size===7&&!loaded){clearTimeout(local);loaded=true;net('متصل بقاعدة البيانات',1);if(FB&&!Object.keys(D.parts).length)seed().catch(e=>console.error(e))}changed()},e=>{console.error(e);clearTimeout(local);if(FB&&!loaded){loaded=true;goLocal();net(LOC);changed();return}loaded=true;net('تعذّرت قراءة البيانات')})});
 use('assets').then(x=>{assets=x;if(x&&S.v==='form')changed()});
 use('sample').then(async x=>{if(!x)return;try{aiImg=!!(await x.limits()).images}catch{}ai=x;chat();if(S.v==='result')changed()});
 }

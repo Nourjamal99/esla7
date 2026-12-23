@@ -1,0 +1,47 @@
+rules_version = '2';
+// Prototype rules: no sign-in, demo data only. Nobody can delete, and only
+// the site's own collections, with plain ids and known shapes, can be written.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function okId(id) { return id.matches('^[A-Za-z0-9._-]{1,40}$'); }
+    function small(n) { return request.resource.data.size() <= n; }
+    function status(l) { return request.resource.data.status in l; }
+
+    match /requests/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(30)
+        && status(['new','quoted','approved','ready','done','cancel']);
+    }
+    match /parts/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(25)
+        && status(['free','held','ready','used','sold'])
+        && request.resource.data.price is number;
+    }
+    match /orders/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(15)
+        && status(['new','ready','done','cancel'])
+        && request.resource.data.total is number;
+    }
+    match /donors/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(15) && status(['new','sorted']);
+    }
+    match /products/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(20)
+        && request.resource.data.price is number
+        && request.resource.data.stock is number;
+    }
+    match /guides/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(20)
+        && request.resource.data.title is string;
+    }
+    match /logs/{id} {
+      allow read: if true;
+      allow create, update: if okId(id) && small(10) && request.resource.data.t is string;
+    }
+  }
+}
