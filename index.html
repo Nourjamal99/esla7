@@ -188,7 +188,7 @@ const list=(c,f=()=>1)=>Object.entries(D[c]).map(([id,o])=>({...o,id})).filter(f
 const norm=t=>String(t).toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 const DK={fan:'مروح',heater:'دفاي|صوب',washer:'غسال',ac:'مكيف|سبليت|تكييف',fridge:'ثلاج|براد|فريزر',vac:'مكنس'};
 const match=t=>{const n=norm(t),dev=Object.keys(DK).find(k=>new RegExp(DK[k]).test(n));if(!dev)return null;const W=n.split(/[^\u0600-\u06FFa-z]+/).filter(w=>w.length>2&&!new RegExp(DK[dev]).test(w)).map(w=>w.replace(/^ال/,''));if(/(ما|مو) ?(ت|ي)?شتغل|طافي|خربان/.test(n)&&!/بس|لكن/.test(n)){const j=SY[dev].findIndex(x=>/^ما [تي]شتغل/.test(x.s));if(j>=0)return{dev,sym:j}}let best=null,top=0;SY[dev].forEach((x,i)=>{const T=norm(x.s+' '+(x.k||'')).split(/\s+/).map(w=>w.replace(/^ال/,'')).filter(w=>w.length>2);const sc=W.reduce((a,w)=>a+(T.some(z=>z===w||w.length>3&&z.length>3&&(z.startsWith(w.slice(0,4))||w.includes(z)))?1:0),0);if(sc>top){top=sc;best=i}});return{dev,sym:best}};
-const guide=i=>D.guides[i]||GD[i],med=v=>/^media\/[\w.-]+$/.test(v||'')?v:/^a:[\w.-]+$/.test(v||'')?'/_blob/'+v.slice(2):'';
+const guide=i=>D.guides[i]||GD[i],med=v=>/^[\w-]+\.(webp|mp4)$/.test(v||'')?v:/^a:[\w.-]+$/.test(v||'')?'/_blob/'+v.slice(2):'';
 const dur=m=>m<60?m+' دقيقة':m===60?'ساعة':m===120?'ساعتين':m/60+' ساعات';
 const playing=()=>[...document.querySelectorAll('video,audio')].some(v=>!v.paused&&!v.ended);
 const val=(i,d='')=>S.f[i]??d;
